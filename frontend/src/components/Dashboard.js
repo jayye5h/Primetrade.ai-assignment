@@ -7,17 +7,21 @@ const Dashboard = ({ user, onLogout, showMessage }) => {
     const [tasks, setTasks] = useState([]);
     const [editingTask, setEditingTask] = useState(null);
     const [showForm, setShowForm] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         fetchTasks();
     }, []);
 
     const fetchTasks = async () => {
+        setLoading(true);
         try {
             const res = await axios.get('/api/v1/tasks');
             setTasks(res.data);
         } catch (err) {
             showMessage('Failed to fetch tasks', 'error');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -67,36 +71,67 @@ const Dashboard = ({ user, onLogout, showMessage }) => {
     };
 
     return (
-        <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2>Welcome, {user.username} ({user.role})</h2>
-                <button onClick={onLogout} className="btn btn-secondary">Logout</button>
+        <div className="dashboard-container">
+            <div className="header">
+                <div className="user-info">
+                    <div className="user-avatar">
+                        {user.username.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="user-details">
+                        <h3>Welcome back, {user.username}! <i className="material-icons" style={{ fontSize: '1.2rem', marginLeft: '0.5rem' }}>celebration</i></h3>
+                        <span className="user-role">{user.role === 'admin' ? <><i className="material-icons" style={{ fontSize: '1rem', marginRight: '0.3rem' }}>admin_panel_settings</i>Administrator</> : <><i className="material-icons" style={{ fontSize: '1rem', marginRight: '0.3rem' }}>person</i>User</>}</span>
+                    </div>
+                </div>
+                <button onClick={onLogout} className="btn btn-secondary">
+                    <i className="material-icons" style={{ fontSize: '1rem', marginRight: '0.5rem' }}>logout</i>Logout
+                </button>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
+            <div className="flex justify-between items-center mb-2">
+                <div>
+                    <h3><i className="material-icons" style={{ fontSize: '1.2rem', marginRight: '0.5rem' }}>list_alt</i>Your Tasks</h3>
+                    <p style={{ color: '#718096', fontSize: '0.9rem' }}>
+                        {user.role === 'admin' ? 'Manage all tasks in the system' : 'Create and manage your personal tasks'}
+                    </p>
+                </div>
                 <button
                     onClick={() => setShowForm(true)}
                     className="btn btn-primary"
                     disabled={showForm}
                 >
-                    Add New Task
+                    <i className="material-icons" style={{ fontSize: '1rem', marginRight: '0.5rem' }}>add</i>Add New Task
                 </button>
             </div>
 
-            {showForm && (
-                <TaskForm
-                    task={editingTask}
-                    onSubmit={editingTask ? handleUpdateTask : handleCreateTask}
-                    onCancel={handleCancelForm}
+            {loading ? (
+                <div className="loading" style={{ justifyContent: 'center', padding: '2rem' }}>
+                    <div className="spinner"></div>
+                    <span>Loading tasks...</span>
+                </div>
+            ) : (
+                <TaskList
+                    tasks={tasks}
+                    user={user}
+                    onEdit={handleEditTask}
+                    onDelete={handleDeleteTask}
                 />
             )}
 
-            <TaskList
-                tasks={tasks}
-                user={user}
-                onEdit={handleEditTask}
-                onDelete={handleDeleteTask}
-            />
+            {showForm && (
+                <div className="modal-overlay" onClick={handleCancelForm}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>{editingTask ? <><i className="material-icons" style={{ fontSize: '1.2rem', marginRight: '0.5rem' }}>edit</i>Edit Task</> : <><i className="material-icons" style={{ fontSize: '1.2rem', marginRight: '0.5rem' }}>add_circle</i>Create New Task</>}</h3>
+                            <button className="modal-close" onClick={handleCancelForm}>×</button>
+                        </div>
+                        <TaskForm
+                            task={editingTask}
+                            onSubmit={editingTask ? handleUpdateTask : handleCreateTask}
+                            onCancel={handleCancelForm}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
